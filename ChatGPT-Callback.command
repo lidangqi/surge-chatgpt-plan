@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Temporary loopback listener for an authorization started on your own iPhone."""
-import getpass
 import re
 import secrets
 import sys
@@ -103,17 +102,81 @@ def run(link, launch=webbrowser.open, timeout=600):
             srv.handle_request()
         return srv.finished
 
+class Start(BaseHTTPRequestHandler):
+    def log_message(self,*args):
+        pass
+
+    def do_GET(self):
+        if self.headers.get('Host') != self.server.host or self.path != '/':
+            return self.send_error(404)
+        nonce = secrets.token_hex(16)
+        page = """<!doctype html><html lang="zh"><meta charset="utf-8">
+<title>ChatGPT 会员授权 · Mac 接收页</title>
+<style nonce="NONCE">body{max-width:540px;margin:11vh auto;padding:25px;font:17px/1.7 system-ui;color:#18312d;background:#f4f8f7}form{padding:25px;background:white;border-radius:16px}button,input{font:inherit;box-sizing:border-box;width:100%;padding:10px;border:1px solid #b5cdc6;border-radius:10px}button{background:#095e52;color:white;margin-top:15px;cursor:pointer}small{color:#49675f}</style>
+<small>SURGE · 本机接收页</small>
+<h1>在这台 Mac 上授权</h1>
+<p>打开 iPhone 面板，点「使用 ChatGPT 登录」→「复制到 Mac 授权」。手机保留面板，在下方粘贴自己的登录链接。</p>
+<form method="post" action="/" autocomplete="off"><input type="hidden" name="check" value="CHECK">
+<label>iPhone 生成的登录链接<input required type="text" name="link" placeholder="https://auth.openai.com/…" autocomplete="off" spellcheck="false"></label>
+<button>启动本机监听并前往 OpenAI</button></form>
+<p><small>只使用自己生成的链接。仅在 auth.openai.com 登录。授权后返回本机页面，复制回调网址到 iPhone。不要在此输入密码或令牌。</small></p></html>""".replace('NONCE',nonce).replace('CHECK',self.server.check).encode()
+        self.send_response(200)
+        self.send_header('Content-Type','text/html; charset=utf-8')
+        self.send_header('Referrer-Policy','same-origin')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; style-src 'nonce-"+nonce+"'")
+        self.send_header('Content-Length',str(len(page)))
+        self.end_headers()
+        self.wfile.write(page)
+
+    def do_POST(self):
+        srv=self.server
+        if self.headers.get('Host')!=srv.host or self.headers.get('Origin')!='http://'+srv.host or self.path!='/':
+            return self.send_error(403)
+        try:
+            size=int(self.headers.get('Content-Length',0))
+            if not 0<size<=20000:
+                raise ValueError
+            fields=parse_qs(self.rfile.read(size).decode('ascii'),strict_parsing=True)
+            if fields.get('check')!=[srv.check]:
+                return self.send_error(403)
+            link=fields.get('link',[''])[0].strip()
+            validate(link)
+        except ValueError:
+            return self.send_error(400,'Go back and paste a fresh sign-in link from your own iPhone panel.')
+        def redirect(url):
+            self.send_response(303)
+            self.send_header("Content-Length","0")
+            self.send_header('Cache-Control','no-store')
+            self.send_header('Referrer-Policy','no-referrer')
+            self.send_header('Location',url)
+            self.end_headers()
+            self.wfile.flush()
+            self.close_connection=True
+            srv.done=True
+            return True
+        try:
+            run(link,redirect)
+        except OSError:
+            if not srv.done:
+                self.send_error(409,'Port busy. Generate a new login link.')
+
+def start(launch=webbrowser.open,timeout=1800):
+    with Listener(('127.0.0.1',0),Start) as srv:
+        srv.host='127.0.0.1:'+str(srv.server_port)
+        srv.done=False
+        srv.check=secrets.token_hex(24)
+        srv.timeout=1
+        end=time.monotonic()+timeout
+        url='http://'+srv.host+'/'
+        print(url,flush=True)
+        if launch:
+            launch(url)
+        while not srv.done and time.monotonic()<end:
+            srv.handle_request()
+
 if __name__=='__main__':
-    print('仅使用你自己的 iPhone 面板生成的登录链接。工具只在本机临时监听，不保存内容。')
     try:
-        if not sys.stdin.isatty():
-            raise ValueError
-        link=getpass.getpass('粘贴「在 Safari 中继续授权」链接后按回车（输入隐藏）：').strip()
-        print('请在 Mac 浏览器完成授权，确认登录页为 auth.openai.com。')
-        print('已收到回调，监听已关闭。' if run(link) else '已超时，请重新授权。')
-    except (ValueError, EOFError):
-        print('需要从面板长按复制登录链接，不是 127.0.0.1 回调。')
-    except OSError:
-        print('端口不可用或浏览器未打开。请重新发起一次授权。')
+        start(None if '--wait' in sys.argv else webbrowser.open)
     except KeyboardInterrupt:
-        print('已取消。')
+        pass
