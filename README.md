@@ -2,7 +2,7 @@
 
 基于 [SirilLM/siri-llm](https://github.com/SirilLM/siri-llm/tree/8e598d6bdfdd4c7921851af7abe29fa25c94a6a5) 1.7.0。保留千问请求拦截、原生响应封装和各项接管开关。只适用于原版能接管 Apple 智能千问请求的 iPhone。无需常驻 Mac、服务器或快捷指令。
 
-**尚未真机登录。** [OpenAI 的开源授权流程](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)要求本机回调监听器。这个实验版没有启动监听器，尝试由用户手动复制 Safari 的回调网址。若 Safari 没有保留完整网址，或 Surge WebView 缺少 Web Crypto 等能力，纯手机流程就无法完成。无法保证所有账号、地区和模型都有权限。仅在接受这一限制时试用。
+**尚未真机登录。** [OpenAI 的开源授权流程](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)要求本机回调监听器。这个实验版没有启动监听器，尝试由用户手动复制 Safari 的回调网址。若 Safari 没有保留完整网址，或浏览器无法提供安全随机数，纯手机流程就无法完成。无法保证所有账号、地区和模型都有权限。仅在接受这一限制时试用。
 
 ## 在 Surge 中安装
 
@@ -17,6 +17,10 @@ https://raw.githubusercontent.com/lidangqi/surge-chatgpt-plan/master/ChatGPTPlan
 <img src="install.png" alt="Surge 安装二维码" width="220">
 
 安装后进入 iOS 设置 → 千问 → 反馈与申诉，使用 Safari 打开面板。请勿为 OpenAI 登录域名开启解密。
+
+## 1.7.1 更新
+
+在 Surge 中更新模块，关闭旧面板，从「反馈与申诉」重新打开。未授权时会员卡片会显示 1.7.1。由 Safari 生成安全随机数，Surge 本地处理 PKCE 和身份签名校验，无需 Surge 脚本提供 Web Crypto。不要分享网络日志或授权地址。
 
 ## 首次授权
 
