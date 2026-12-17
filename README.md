@@ -2,7 +2,7 @@
 
 基于 [SirilLM/siri-llm](https://github.com/SirilLM/siri-llm/tree/8e598d6bdfdd4c7921851af7abe29fa25c94a6a5) 1.7.0。保留千问请求拦截、原生响应封装和各项接管开关。只适用于原版能接管 Apple 智能千问请求的 iPhone。无需常驻 Mac、服务器或快捷指令。
 
-**尚未真机登录。** [OpenAI 的开源授权流程](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)要求本机回调监听器。这个实验版没有启动监听器，尝试由用户手动复制 Safari 的回调网址。若 Safari 没有保留完整网址，或浏览器无法提供安全随机数，纯手机流程就无法完成。无法保证所有账号、地区和模型都有权限。仅在接受这一限制时试用。
+**尚未真机登录。** [OpenAI 的开源授权流程](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)要求本机回调监听器。纯手机模式没有监听器。可选的 Mac 工具仅在授权时临时监听。若 Safari 没有保留完整网址，或浏览器无法提供安全随机数，纯手机流程就无法完成。无法保证所有账号、地区和模型都有权限。仅在接受这一限制时试用。
 
 ## 在 Surge 中安装
 
@@ -17,6 +17,17 @@ https://raw.githubusercontent.com/lidangqi/surge-chatgpt-plan/master/ChatGPTPlan
 <img src="install.png" alt="Surge 安装二维码" width="220">
 
 安装后进入 iOS 设置 → 千问 → 反馈与申诉，使用 Safari 打开面板。请勿为 OpenAI 登录域名开启解密。
+
+## 1.7.2 回调处理
+
+更新 Surge 模块，关闭旧面板，重新从「反馈与申诉」打开。首次登录提示应显示 1.7.2。回填支持省略 http:// 的本机地址、整体百分号编码和 HTML 转义。仍会严格检查端口、路径、state 和身份签名。没有授权参数时无法凭空补齐。
+
+### 手机回填失败时，在 Mac 上临时接收
+
+1. 在自己的 Mac 上准备好 [ChatGPT-Callback.command](https://github.com/lidangqi/surge-chatgpt-plan/blob/master/ChatGPT-Callback.command) 和 Python 3。可在终端输入 python3 加一个空格，拖入下载的文件后回车。如果双击本地可执行文件已能启动，可直接使用。请勿把登录网址作为命令行参数。
+2. 在 iPhone 面板新发起一次登录。**长按「在 Safari 中继续授权」并拷贝链接**，不要先在手机打开。请仅使用自己面板生成的链接。需要自己的两台设备可通过通用剪贴板复制粘贴，不要用聊天工具传递。
+3. 在工具提示处粘贴并回车，输入不回显。工具先绑定本机 127.0.0.1 端口，再打开 Mac 浏览器。确认登录页属于 auth.openai.com，完成授权。在本机回调页点「复制回调网址」。
+4. 立即在原 iPhone 面板粘贴并点「完成授权」，不要再次点登录。授权码有效期较短。选择模型并启用，再测试连接。完成后关闭标签页，覆盖剪贴板。此工具不换取令牌，收到匹配回调或 10 分钟超时后自动退出。日常请求不经过 Mac。若需重新授权，可能还需要使用本工具。
 
 ## 1.7.1 更新
 
